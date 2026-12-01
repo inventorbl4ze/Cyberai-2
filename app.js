@@ -43,4 +43,5 @@ $('#backHome').onclick=()=>{cancelAnimationFrame(raf);mode='';$('#modeTitle').te
 window.addEventListener('pointerup',()=>{held={...held, '◀️':false,'▶️':false,ACCELERATE:false}});
 $('#networkStatus').textContent=navigator.onLine?'ONLINE':'OFFLINE';window.addEventListener('online',()=>$('#networkStatus').textContent='ONLINE');window.addEventListener('offline',()=>$('#networkStatus').textContent='OFFLINE');
 persist();drawAchievements();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 })();
