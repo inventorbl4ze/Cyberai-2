@@ -1,56 +1,30 @@
-# SNAPVERSE
+# NEXORA AI
 
-A mobile-friendly social app frontend hosted on GitHub Pages. Creator credit: **Oduyebo Abiola**.
+A futuristic AI assistant platform evolving from the CYBERAI 2.0 repository.
 
-## Current state
+**Creator:** Oduyebo Abiola  
+**Products:** Responsive website + Android-ready Progressive Web App  
+**Frontend:** HTML, CSS and JavaScript on GitHub Pages  
+**Backend:** Python FastAPI  
+**AI provider:** Google Gemini through a server-side API key
 
-The GitHub Pages frontend is a working local preview. It includes:
-- Username profile setup and profile editing (preview data is stored in browser local storage).
-- Direct-chat and group-chat screens.
-- Story creation and viewing (24-hour expiry is represented in the UI; persistent expiry must be enforced by the server).
-- Photo/video previews (local object URLs only until the media API is connected).
-- AI corner UI.
-- Block and report controls.
-- Backend URL setting and a `GET /health` connection test.
-- Responsive layout and installable web-app metadata.
+## Deployment
+Frontend: https://inventorbl4ze.github.io/Cyberai-2/  
+Default backend: https://cyberai-2.onrender.com (change using the account button).
 
-**Important:** local preview data is not an online account. Messages, groups, stories and media do not reach other users until a backend is deployed and configured. The frontend does not contain API keys.
+Deploy the `backend/` directory as a Python web service. Set `GEMINI_API_KEY` in hosting secrets; optionally set `GEMINI_MODEL` and `ALLOWED_ORIGINS`. Never commit API keys.
 
-## Connect your backend
+Install with `pip install -r requirements.txt` from the backend directory and start with `uvicorn main:app --host 0.0.0.0 --port $PORT`.
 
-Open SNAPVERSE, select the ⚙ settings button, paste the base URL of your backend (for example, your Render service URL), and test the connection.
+## API
+- `GET /health`
+- `POST /api/chat` with JSON `{"message":"Hello","username":"guest"}`
 
-The frontend expects these routes. Adapt your backend to these paths or update the calls in `index.html`.
+## Premium
+The interface contains a Premium plan preview, not an active paid subscription. Before accepting payments, add a payment provider, server-side transaction verification and webhooks, subscription records, cancellation/refund handling, and guardian-approved billing where applicable. Never collect card details in frontend code.
 
-| Method | Route | Expected request / response |
-|---|---|---|
-| GET | `/health` | JSON health status; HTTP 200 |
-| POST | `/api/auth/username` | `{ "username": "name" }`; return a safe account/session response |
-| POST | `/api/chats/direct` | `{ "username": "friend" }`; return `{ "chat": { "id": "..." } }` |
-| POST | `/api/groups` | `{ "name": "...", "members": ["..."] }` |
-| POST | `/api/messages` | `{ "chat_id": "...", "text": "..." }` |
-| POST | `/api/media` | multipart form data with `chat_id` and `file` |
-| POST | `/api/ai/chat` | `{ "message": "...", "username": "..." }`; return `{ "reply": "..." }` |
-| POST | `/api/safety/block` | `{ "username": "..." }` |
-| POST | `/api/safety/report` | `{ "username": "...", "reason": "..." }` |
+## Android
+The responsive site is installable as a PWA. A native Android package can be produced with Capacitor after the web app and backend are tested.
 
-The backend should return JSON errors with a useful `message` field. Enable CORS for the exact GitHub Pages origin, including OPTIONS preflight. Use HTTPS.
-
-## Backend requirements before public launch
-
-- Implement real authentication and authorization. A username alone is not proof of identity; use secure server-issued sessions or another safe sign-in mechanism, and prevent username impersonation.
-- Store passwords or credentials only with a secure authentication provider; never put secrets in frontend JavaScript or GitHub Pages.
-- Authorize every chat, group, story, media and moderation action server-side. A user must only read conversations they belong to.
-- Store media in private object storage and issue access-controlled URLs. Validate MIME type and file size on the server.
-- Enforce story expiration on the server after 24 hours.
-- Add rate limits, spam controls, abuse reporting review, account blocking, moderation, privacy controls and account deletion.
-- Add age-appropriate safety and privacy protections before enabling public user-to-user messaging.
-- Use database backups, logging that avoids message contents where possible, and secure deployment secrets.
-
-## Deploy
-
-GitHub Pages serves the static frontend from the repository's configured Pages branch/folder. After the commit publishes, visit:
-
-https://inventorbl4ze.github.io/Cyberai-2/
-
-The frontend can be installed from a supported mobile browser using its browser menu's **Add to Home screen** option.
+## Security
+Add proper authentication, per-account usage limits, abuse protection, privacy controls and account deletion before public launch. Keep all secrets on the server.
