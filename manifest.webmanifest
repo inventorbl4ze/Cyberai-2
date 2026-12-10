@@ -1,1 +1,13 @@
-{"name":"SNAPVERSE — Your social universe","short_name":"SNAPVERSE","description":"Friends, stories and conversations in one place.","start_url":"./","scope":"./","display":"standalone","orientation":"any","background_color":"#090d19","theme_color":"#090d19","categories":["social","communication"],"icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "name": "NEXORA AI",
+  "short_name": "NEXORA",
+  "description": "NEXORA — intelligence, creativity and discovery.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070b18",
+  "theme_color": "#070b18",
+  "categories": ["productivity", "education", "utilities"],
+  "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
