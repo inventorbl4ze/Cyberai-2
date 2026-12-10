@@ -2,39 +2,89 @@ import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-import httpx
+from openai import AsyncOpenAI, APIConnectionError, APIStatusError, RateLimitError
 
-app = FastAPI(title="NEXORA AI", version="1.0.0")
-origins = [x.strip() for x in os.getenv("ALLOWED_ORIGINS", "https://inventorbl4ze.github.io,http://localhost:5173").split(",") if x.strip()]
-app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False, allow_methods=["GET","POST","OPTIONS"], allow_headers=["Content-Type","Authorization"])
+app = FastAPI(title="NEXORA AI", version="1.1.0")
+
+origins = [
+    item.strip()
+    for item in os.getenv(
+        "ALLOWED_ORIGINS",
+        "https://inventorbl4ze.github.io,http://localhost:5173"
+    ).split(",")
+    if item.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
+)
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=12000)
     username: str = Field(default="guest", max_length=80)
 
+def get_client():
+    key = os.getenv("OPENAI_API_KEY")
+    if not key:
+        return None
+    return AsyncOpenAI(api_key=key)
+
 @app.get("/health")
 async def health():
-    return {"ok": True, "service": "NEXORA AI", "api_key_configured": bool(os.getenv("GEMINI_API_KEY"))}
+    return {
+        "ok": True,
+        "service": "NEXORA AI",
+        "provider": "OpenAI",
+        "api_key_configured": bool(os.getenv("OPENAI_API_KEY")),
+        "model": os.getenv("OPENAI_MODEL", "gpt-5.5"),
+    }
 
 @app.post("/api/chat")
 async def chat(body: ChatRequest):
-    key = os.getenv("GEMINI_API_KEY")
-    if not key:
-        raise HTTPException(status_code=503, detail="NEXORA AI is not configured yet. Add GEMINI_API_KEY to backend hosting secrets.")
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-    payload = {"systemInstruction":{"parts":[{"text":"You are NEXORA, a helpful, honest, age-appropriate AI assistant. Be clear, respectful and safe. Never claim capabilities or current information you do not have."}]},"contents":[{"role":"user","parts":[{"text":body.message}]}],"generationConfig":{"temperature":0.7,"maxOutputTokens":2048}}
+    client = get_client()
+    if client is None:
+        raise HTTPException(
+            status_code=503,
+            detail="NEXORA is not configured yet. Add OPENAI_API_KEY to your backend hosting environment variables."
+        )
+
+    model = os.getenv("OPENAI_MODEL", "gpt-5.5")
     try:
-        async with httpx.AsyncClient(timeout=60) as client:
-            response = await client.post(url, params={"key":key}, json=payload)
-            response.raise_for_status()
-            data = response.json()
-        parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-        reply = "".join(p.get("text","") for p in parts).strip()
-        if not reply:
-            raise HTTPException(status_code=502, detail="The AI provider returned an empty response.")
-        return {"reply":reply, "model":model}
-    except httpx.HTTPStatusError as exc:
-        raise HTTPException(status_code=502, detail=f"AI provider error ({exc.response.status_code}). Check model and API configuration.") from exc
-    except httpx.RequestError as exc:
-        raise HTTPException(status_code=502, detail="Could not connect to the AI provider.") from exc
+        response = await client.responses.create(
+            model=model,
+            instructions=(
+                "You are NEXORA, a helpful, honest, age-appropriate AI assistant. "
+                "Be clear, respectful, and useful. Explain uncertainty honestly. "
+                "Do not claim to have performed actions or accessed information "
+                "that you have not actually accessed."
+            ),
+            input=body.message,
+            max_output_tokens=2048,
+        )
+        answer = (response.output_text or "").strip()
+        if not answer:
+            raise HTTPException(
+                status_code=502,
+                detail="The AI provider returned an empty response."
+            )
+        return {"reply": answer, "model": model, "provider": "OpenAI"}
+    except RateLimitError as exc:
+        raise HTTPException(
+            status_code=429,
+            detail="The OpenAI API rate limit or usage quota was reached. Check the API project limits."
+        ) from exc
+    except APIStatusError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"OpenAI returned an API error (HTTP {exc.status_code}). Check the selected model and API project."
+        ) from exc
+    except APIConnectionError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="NEXORA could not connect to OpenAI. Please try again."
+        ) from exc
+    finally:
+        await client.close()
